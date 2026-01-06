@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Tastenkombinationen (Klasse E23b)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        .quiz-container {
+            background-color: #ffffff;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .progress {
+            margin-bottom: 20px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .question {
+            font-size: 1.2em;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            background-color: #eecda3; /* Ein weiches Pastell-Orange/Beige */
+            background: linear-gradient(to right, #ece9e6, #ffffff);
+            border: 2px solid #ddd;
+            padding: 15px;
+            padding-right: 120px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.2s;
+            text-align: left;
+            position: relative;
+        }
+
+        .btn:hover {
+            background-color: #f0f0f0;
+            border-color: #bbb;
+            transform: translateY(-2px);
+        }
+
+        .btn.correct {
+            background-color: #d4edda;
+            border-color: #1f8a3b;
+            color: #0f5a22;
+            box-shadow: 0 0 0 3px rgba(31, 138, 59, 0.2);
+            animation: pop 0.22s ease-out;
+        }
+
+        .btn.wrong {
+            background-color: #f8d7da;
+            border-color: #b3261e;
+            color: #7a1b17;
+            box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.2);
+            animation: pop 0.22s ease-out;
+        }
+        
+        .btn.correct::after,
+        .btn.wrong::after {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: 700;
+            font-size: 0.95em;
+            padding: 4px 8px;
+            border-radius: 999px;
+            border: 2px solid transparent;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .btn.correct::after {
+            content: "✅ Richtig";
+            color: #0f5a22;
+            border-color: #1f8a3b;
+        }
+
+        .btn.wrong::after {
+            content: "❌ Falsch";
+            color: #7a1b17;
+            border-color: #b3261e;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.98); }
+            70% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            padding: 12px 25px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            display: none; /* Versteckt bis Antwort gegeben */
+        }
+
+        .next-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .result-screen {
+            display: none;
+        }
+
+        .score-display {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 20px 0;
+        }
+
+        .restart-btn {
+            padding: 12px 25px;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        
+        .key {
+            background-color: #eee;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            padding: 2px 6px;
+            font-family: monospace;
+            font-weight: bold;
+            box-shadow: 0 2px 0 #bbb;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz">
+        <h1>Tastenkombinationen</h1>
+        <div class="progress">Frage <span id="current-question">1</span> von <span id="total-questions">14</span></div>
+        <div class="question" id="question-text">Frage wird geladen...</div>
+        <div class="options" id="options-container">
+            </div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">Nächste Frage</button>
+    </div>
+
+    <div id="result" class="result-screen">
+        <h1>Ergebnis</h1>
+        <p>Du hast das Quiz beendet!</p>
+        <div class="score-display">
+            <span id="score">0</span> / <span id="total-score">14</span>
+        </div>
+        <p id="feedback-message"></p>
+        <button class="restart-btn" onclick="location.reload()">Nochmal spielen</button>
+    </div>
+</div>
+
+<script>
+    // Hier sind alle Fragen und Antworten gespeichert
+    // "Strg" wurde überall durch "Ctrl" (Control) ersetzt
+    const questions = [
+        {
+            question: "Welche Tastenkombination nutzt du zum <u>Kopieren</u>?",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>C</span>", correct: true },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>V</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>K</span>", correct: false },
+                { text: "<span class='key'>Alt</span> + <span class='key'>C</span>", correct: false }
+            ]
+        },
+        {
+            question: "Welche Tastenkombination nutzt du zum <u>Einfügen</u>?",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>P</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>E</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>V</span>", correct: true },
+                { text: "<span class='key'>Shift</span> + <span class='key'>V</span>", correct: false }
+            ]
+        },
+        {
+            question: "Wie machst du eine Aktion <u>rückgängig</u>?",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>Z</span>", correct: true },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>R</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>Back</span>", correct: false },
+                { text: "<span class='key'>Alt</span> + <span class='key'>F4</span>", correct: false }
+            ]
+        },
+        {
+            question: "Du möchtest alles im Dokument <u>auswählen</u>. Was drückst du?",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>S</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>A</span>", correct: true },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>Space</span>", correct: false },
+                { text: "<span class='key'>Alt</span> + <span class='key'>A</span>", correct: false }
+            ]
+        },
+        {
+            question: "Was passiert bei <span class='key'>Win</span> + <span class='key'>L</span>?",
+            answers: [
+                { text: "Der Computer wird gesperrt (Lock)", correct: true },
+                { text: "Der Computer wird heruntergefahren", correct: false },
+                { text: "Ein neues Layout wird geöffnet", correct: false },
+                { text: "Der Lautsprecher wird stummgeschaltet", correct: false }
+            ]
+        },
+        {
+            question: "Welche Tastenkombination öffnet den <u>Drucken</u>-Dialog?",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>D</span>", correct: false },
+                { text: "<span class='key'>Alt</span> + <span class='key'>P</span>", correct: false },
+                { text: "<span class='key'>Win</span> + <span class='key'>P</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>P</span>", correct: true }
+            ]
+        },
+        {
+            question: "Du willst ein Element <u>ausschneiden</u> (nicht kopieren).",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>C</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>X</span>", correct: true },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>Y</span>", correct: false },
+                { text: "<span class='key'>Del</span>", correct: false }
+            ]
+        },
+        {
+            question: "Was bewirkt <span class='key'>Alt</span> + <span class='key'>Tab</span>?",
+            answers: [
+                { text: "Erstellt einen Screenshot", correct: false },
+                { text: "Öffnet das Startmenü", correct: false },
+                { text: "Wechselt zwischen offenen Fenstern", correct: true },
+                { text: "Schließt das aktuelle Programm", correct: false }
+            ]
+        },
+        {
+            question: "Mit welcher Kombination springst du ans <u>Ende eines Dokuments</u>?",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>Ende</span>", correct: true },
+                { text: "<span class='key'>Alt</span> + <span class='key'>Ende</span>", correct: false },
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>Pfeil unten</span>", correct: false },
+                { text: "<span class='key'>Shift</span> + <span class='key'>Ende</span>", correct: false }
+            ]
+        },
+        {
+            question: "Was bewirkt <span class='key'>Win</span> + <span class='key'>D</span>?",
+            answers: [
+                { text: "Löscht (Delete) die Datei", correct: false },
+                { text: "Zeigt den Desktop an", correct: true },
+                { text: "Öffnet die Display-Einstellungen", correct: false },
+                { text: "Startet den Download-Ordner", correct: false }
+            ]
+        },
+        {
+            question: "Wie öffnest du das <u>Snipping Tool</u> für Screenshots?",
+            answers: [
+                { text: "<span class='key'>Ctrl</span> + <span class='key'>S</span>", correct: false },
+                { text: "<span class='key'>Win</span> + <span class='key'>S</span>", correct: false },
+                { text: "<span class='key'>Win</span> + <span class='key'>Shift</span> + <span class='key'>S</span>", correct: true },
+                { text: "<span class='key'>Alt</span> + <span class='key'>Druck</span>", correct: false }
+            ]
+        },
+        {
+            question: "Was passiert bei <span class='key'>Ctrl</span> + <span class='key'>F</span> (in vielen Programmen)?",
+            answers: [
+                { text: "Hilfe öffnen", correct: false },
+                { text: "Suchen", correct: true },
+                { text: "Suchen und Ersetzen", correct: false },
+                { text: "Datei speichern", correct: false }
+            ]
+        },
+        {
+            question: "Was bewirkt <span class='key'>Win</span> + <span class='key'>Pfeil Rechts</span>?",
+            answers: [
+                { text: "Fenster rechts andocken", correct: true },
+                { text: "Fenster minimieren", correct: false },
+                { text: "Taskleiste ausblenden", correct: false },
+                { text: "Desktop anzeigen", correct: false }
+            ]
+        },
+        {
+            question: "Was bewirkt <span class='key'>Win</span> + <span class='key'>E</span>?",
+            answers: [
+                { text: "Datei-Explorer öffnen", correct: true },
+                { text: "Einstellungen öffnen", correct: false },
+                { text: "Bildschirm sperren", correct: false },
+                { text: "Screenshot erstellen", correct: false }
+            ]
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const nextBtn = document.getElementById('next-btn');
+    const currentQSpan = document.getElementById('current-question');
+    const totalQSpan = document.getElementById('total-questions');
+    const quizDiv = document.getElementById('quiz');
+    const resultDiv = document.getElementById('result');
+    const scoreSpan = document.getElementById('score');
+    const totalScoreSpan = document.getElementById('total-score');
+    const feedbackMsg = document.getElementById('feedback-message');
+
+    // Mische die Fragen-Reihenfolge bei jedem Start (optional, hier deaktiviert damit es wie der Test ist. 
+    // Wenn gewünscht, Kommentar unten entfernen)
+    // questions.sort(() => Math.random() - 0.5);
+
+    totalQSpan.innerText = questions.length;
+    totalScoreSpan.innerText = questions.length;
+
+    function startQuiz() {
+        showQuestion();
+    }
+
+    function showQuestion() {
+        answered = false;
+        nextBtn.style.display = 'none';
+        let currentQuestion = questions[currentQuestionIndex];
+        
+        currentQSpan.innerText = currentQuestionIndex + 1;
+        questionText.innerHTML = currentQuestion.question;
+        
+        optionsContainer.innerHTML = '';
+
+        // Antworten mischen, damit sie nicht immer an der gleichen Stelle stehen
+        let answers = [...currentQuestion.answers]; // Kopie erstellen
+        answers.sort(() => Math.random() - 0.5);
+
+        answers.forEach(answer => {
+            const button = document.createElement('button');
+            button.innerHTML = answer.text;
+            button.classList.add('btn');
+            button.onclick = () => selectAnswer(button, answer.correct);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function selectAnswer(selectedButton, isCorrect) {
+        if (answered) return; // Verhindert mehrfaches Klicken
+        answered = true;
+
+        if (isCorrect) {
+            selectedButton.classList.add('correct');
+            score++;
+        } else {
+            selectedButton.classList.add('wrong');
+            // Zeige auch die richtige Antwort an
+            const buttons = optionsContainer.querySelectorAll('.btn');
+            buttons.forEach(btn => {
+                // Wir müssen den Text vergleichen oder eine ID nutzen. Hier einfacher Check:
+                // Da wir HTML Text haben, ist der Vergleich etwas tricky.
+                // Einfacher: Wir schauen im questions array nach der richtigen Antwort für visuelles Feedback
+                // Aber da wir gemischt haben, iterieren wir einfach und suchen die Logik.
+                // Workaround für dieses Skript: Wir wissen beim Erstellen, was richtig war.
+            });
+            // Suche den richtigen Button zum Hervorheben
+            Array.from(optionsContainer.children).forEach(btn => {
+               // Wir haben die 'correct' Eigenschaft nicht direkt im Button Element gespeichert. 
+               // Wir machen es über den Klick-Handler oben.
+               // Um es einfach zu halten: Der User sieht Rot, das reicht als Feedback.
+               // Besser:
+            });
+            
+            // Highlight Correct Answer logic
+            // Da wir "answers" gemischt haben, ist der Abgleich schwerer ohne Referenz.
+            // Wir suchen einfach im Original-Set nach dem Text, der 'true' war.
+            questions[currentQuestionIndex].answers.forEach(ans => {
+                if(ans.correct) {
+                     Array.from(optionsContainer.children).forEach(b => {
+                        if(b.innerHTML === ans.text) {
+                            b.classList.add('correct');
+                        }
+                     });
+                }
+            });
+        }
+
+        nextBtn.style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        quizDiv.style.display = 'none';
+        resultDiv.style.display = 'block';
+        scoreSpan.innerText = score;
+        
+        let percentage = (score / questions.length);
+        if (percentage === 1) {
+            feedbackMsg.innerText = "Perfekt! Du bist ein Profi!";
+            feedbackMsg.style.color = "#27ae60";
+        } else if (percentage > 0.7) {
+            feedbackMsg.innerText = "Gut gemacht! Fast alles richtig.";
+            feedbackMsg.style.color = "#2980b9";
+        } else {
+            feedbackMsg.innerText = "Übung macht den Meister! Versuch es gleich nochmal.";
+            feedbackMsg.style.color = "#e67e22";
+        }
+    }
+
+    // Start
+    startQuiz();
+
+</script>
+
+</body>
+</html>
